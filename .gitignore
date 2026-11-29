@@ -1,0 +1,41 @@
+# Git ignore for ResolveAI
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+venv/
+ENV/
+.venv/
+.pytest_cache/
+
+# Environment variables & secrets
+.env
+.env.*
+*.env
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Dependencies & build outputs
+node_modules/
+dist/
+build/
+.cache/
+
+# Runtime uploads & logs
+backend/uploads/
+*.log
+
+# Model checkpoints / heavy downloads
+models/*.bin
+models/*.safetensors
+models/*.pt
+
+# IDE & OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
