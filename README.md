@@ -1,146 +1,368 @@
-# ResolveAI — Agentic Enterprise Intelligence & Customer Support Platform
+# ResolveAI 🤖
+### Agentic Enterprise Intelligence & AI-Powered Customer Support Platform
 
-ResolveAI is an enterprise customer-support intelligence platform built with React, TypeScript, Tailwind CSS, FastAPI, Supabase PostgreSQL (`pgvector`), Scikit-learn, Hugging Face Transformers, Sentence Transformers, LangGraph, and Groq LLM inference.
+ResolveAI is an AI-powered customer support intelligence platform that combines **Machine Learning, Natural Language Processing, Retrieval-Augmented Generation (RAG), and Agentic AI** to help support teams understand, prioritize, and resolve customer tickets more efficiently.
+
+It combines automated ticket triage, sentiment analysis, policy-grounded answers, and agent workflows with **Human-in-the-Loop (HITL) approval** to keep important decisions under human control.
+
+<p align="center">
+  <strong>Automate · Understand · Resolve · With AI + Human Oversight</strong>
+</p>
 
 ---
 
-## 1. Project Overview
-ResolveAI helps customer-support teams:
-- Manage, search, filter, and triage support tickets.
-- Automatically classify ticket categories using a trained TF-IDF + Logistic Regression model.
-- Analyze customer sentiment with DistilBERT (`distilbert-base-uncased-finetuned-sst-2-english`) and transparent fallback handling.
-- Determine explainable priority recommendations using a deterministic rules-based engine.
-- Ingest company policy documents (PDF, TXT, MD) into `pgvector` and answer questions with grounded RAG citations.
-- Execute an auditable agent workflow that drafts responses and pauses for human-in-the-loop (HITL) approval before applying allowlisted internal updates.
-- Monitor real database-derived metrics and ML evaluation benchmarks.
+## 🚀 Project Highlights
 
-## 2. Features
-- **Overview Dashboard**: Live KPI cards, Ticket Volume Trend chart, Customer Sentiment Donut chart, AI Operations status panel, and Priority Queue table.
-- **Ticket Inbox & Detail**: Search, status/priority/category filters, pagination, ticket creation modal, on-demand AI triage, and agent execution.
-- **AI Insights**: Real held-out model evaluation metrics (Accuracy, Macro-F1, Precision, Recall) and model transparency documentation.
-- **Knowledge Base**: Validated document upload (`.pdf`, `.txt`, `.md`, max 10 MB), chunking, 384-dim `all-MiniLM-L6-v2` embeddings, and grounded RAG Q&A with source citations.
-- **Agent Runs & Approvals**: Step-by-step workflow trace, retrieved sources, drafted response, and Human-in-the-Loop Approve / Reject controls with audit logging.
-- **Analytics**: Category distribution, sentiment breakdown, daily volume trends, and classifier benchmarks.
-- **Settings**: Demo operator profile preferences, live system health checks, and security governance summary.
+| Capability | Description |
+|---|---|
+| AI Ticket Triage | Predicts ticket categories using TF-IDF and Logistic Regression |
+| Sentiment Analysis | Analyzes customer sentiment using a pretrained DistilBERT model |
+| Priority Recommendation | Assigns explainable priority recommendations using rule-based logic |
+| Policy RAG | Retrieves relevant company policies and generates grounded answers with citations |
+| Agentic Workflow | Orchestrates ticket analysis, knowledge retrieval, and response drafting |
+| Human Approval | Allows reviewers to approve or reject proposed internal actions |
+| Analytics Dashboard | Displays ticket trends, classifications, sentiment, and model evaluation metrics |
 
-## 3. Architecture
+## 🖥️ Application Features
+
+### 1. Support Overview Dashboard
+- Monitor total and open tickets.
+- View ticket volume trends.
+- Analyze customer sentiment distribution.
+- Track AI-assisted operations and pending approvals.
+
+### 2. Ticket Inbox & AI Triage
+- Create, search, and filter customer support tickets.
+- Classify tickets into relevant categories.
+- Analyze customer sentiment.
+- Recommend ticket priority with explainable reasoning.
+
+### 3. Knowledge Base & RAG
+- Upload PDF, TXT, and Markdown policy documents.
+- Split documents into smaller text chunks.
+- Generate 384-dimensional embeddings using Sentence Transformers.
+- Store embeddings in Supabase PostgreSQL with pgvector.
+- Retrieve relevant policy sections through semantic similarity search.
+- Generate answers grounded in retrieved documents with source citations.
+- Return an insufficient-information response when the knowledge base cannot support an answer.
+
+### 4. Agentic Workflow & Human-in-the-Loop
+ResolveAI uses an orchestrated workflow to:
+
+1. Load the customer ticket.
+2. Analyze its category, sentiment, and priority.
+3. Retrieve relevant policy documents.
+4. Check the mock payment/order system.
+5. Draft a recommended customer response.
+6. Request human approval before applying an allowlisted internal action.
+
+Reviewers can approve or reject proposed actions. Approval and rejection decisions are recorded for auditability.
+
+**Important:** External emails and financial transactions are not executed. The external-system integration is simulated for demonstration purposes.
+
+### 5. AI Insights & Analytics
+- View held-out classifier evaluation metrics.
+- Monitor ticket category distribution.
+- Analyze customer sentiment.
+- Review daily ticket volume and operational trends.
+- Understand model limitations and prediction transparency.
+
+---
+
+## 🏗️ System Architecture
+
+![ResolveAI System Architecture](docs/system-architecture.png)
+
+*High-level architecture of the ResolveAI platform.*
+
+### Architecture Flow
+
 ```mermaid
 flowchart LR
-  U[Support User] --> FE[React + Vite + TypeScript]
-  FE --> API[FastAPI REST API /api/v1]
-  API --> DB[(Supabase PostgreSQL + pgvector)]
-  API --> ML[Scikit-learn TF-IDF + LogReg]
-  API --> NLP[DistilBERT SST-2 Sentiment]
-  API --> RAG[MiniLM-L6-v2 + Groq Grounded Q&A]
-  API --> AG[Agent Workflow + HITL Approval]
-  AG --> DB
+    U[Support User / Admin] --> FE[React + TypeScript Frontend]
+
+    FE --> API[FastAPI REST API]
+
+    subgraph Backend
+        API --> TRIAGE[Ticket Triage]
+        API --> SENT[Sentiment Analysis]
+        API --> RAG[RAG Pipeline]
+        API --> AGENT[Agent Workflow]
+    end
+
+    TRIAGE --> ML[TF-IDF + Logistic Regression]
+    SENT --> NLP[DistilBERT]
+    RAG --> EMB[MiniLM Embeddings]
+    EMB --> DB[(Supabase PostgreSQL + pgvector)]
+    RAG --> LLM[Groq LLM]
+    AGENT --> DB
+    AGENT --> LLM
+    AGENT --> HITL[Human Approval]
+    HITL --> DB
 ```
 
-## 4. Tech Stack
-- **Frontend**: React, Vite, TypeScript, Tailwind CSS v4, Recharts, Lucide React, React Router, Axios
-- **Backend**: Python 3.11, FastAPI, Pydantic, Uvicorn
-- **Database & Vector Store**: Supabase PostgreSQL + `pgvector`
-- **ML & NLP**: Scikit-learn (`TfidfVectorizer` + `LogisticRegression`, `MultinomialNB` baseline), Hugging Face `transformers`, `sentence-transformers/all-MiniLM-L6-v2`
-- **LLM & Agent**: Groq API (`openai/gpt-oss-120b`), LangGraph / structured workflow orchestration
+### Technology Stack
 
-## 5. Folder Structure
-```
-Resolve AI/
+| Layer | Technologies |
+|---|---|
+| Frontend | React, Vite, TypeScript, Tailwind CSS |
+| UI & Visualization | Recharts, Lucide React |
+| Backend | Python, FastAPI, Pydantic |
+| Database | Supabase PostgreSQL |
+| Vector Search | pgvector |
+| Machine Learning | Scikit-learn, TF-IDF, Logistic Regression |
+| NLP | Hugging Face Transformers, DistilBERT |
+| Embeddings | Sentence Transformers, all-MiniLM-L6-v2 |
+| LLM Inference | Groq API |
+| Agent Orchestration | LangGraph |
+| Deployment | Vercel, Render |
+
+---
+
+## 🧠 Machine Learning & AI Components
+
+| Component | Implementation |
+|---|---|
+| Ticket Classification | TF-IDF + Logistic Regression |
+| Baseline Classifier | Multinomial Naive Bayes |
+| Sentiment Analysis | DistilBERT SST-2 |
+| Priority Recommendation | Explainable rules-based engine |
+| Text Embeddings | all-MiniLM-L6-v2 |
+| Vector Database | Supabase pgvector |
+| Grounded Generation | RAG + Groq LLM |
+| Workflow Orchestration | LangGraph |
+
+### Model Evaluation & Transparency
+
+The ticket classifier is evaluated using a held-out test set and metrics including:
+
+- Accuracy
+- Macro F1-score
+- Precision
+- Recall
+
+The customer-support dataset contains templated descriptions, which limits generalization. The held-out classification accuracy observed in the current implementation is approximately **36.8%**.
+
+Priority recommendations are rule-based rather than produced by a trained priority classifier. Sentiment analysis uses an English positive/negative classification model.
+
+See `docs/MODEL_CARD.md` for further details, where available.
+
+---
+
+## 📁 Project Structure
+
+```text
+ResolveAI/
+│
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # FastAPI routes & API contract
-│   │   ├── ml/                  # Dataset adapter, training, predictor, sentiment, priority
-│   │   └── rag/                 # Chunker & 384-dim embedding generator
-│   ├── tests/                   # Pytest unit & integration tests
+│   │   ├── main.py
+│   │   ├── ml/
+│   │   └── rag/
+│   ├── tests/
 │   ├── .env.example
 │   └── requirements.txt
+│
 ├── frontend/
 │   ├── src/
-│   │   ├── components/Layout.tsx
-│   │   ├── lib/api.ts
-│   │   └── pages/               # Overview, Inbox, TicketDetail, AiInsights, KnowledgeBase, AgentRuns, Analytics, Settings
-│   ├── index.html
+│   │   ├── components/
+│   │   ├── lib/
+│   │   └── pages/
 │   ├── package.json
 │   └── vite.config.ts
+│
 ├── data/
-│   ├── raw/                     # Original Kaggle dataset (preserved untouched)
-│   ├── processed/               # Cleaned tickets_clean.csv
-│   └── demo_policies/           # Clearly labelled fictional demo policy docs
-├── models/                      # Saved joblib model & evaluation_report.json
+│   ├── raw/
+│   ├── processed/
+│   └── demo_policies/
+│
+├── models/
+│
 ├── scripts/
-│   ├── migrations/01_initial_schema.sql
+│   ├── migrations/
 │   └── seed_database.py
-└── docs/                        # Architecture, specs, audit, model card, status
+│
+└── docs/
+    ├── system-architecture.png
+    ├── MODEL_CARD.md
+    └── ...
 ```
 
-## 6. Prerequisites
+---
+
+## ⚙️ Getting Started
+
+### Prerequisites
+
 - Python 3.11+
-- Node.js 20+ & npm
-- A Supabase project with `pgvector` enabled
-- A Groq API key
+- Node.js 20+
+- npm
+- Supabase project with pgvector enabled
+- Groq API key
 
-## 7. Environment Configuration
-Copy `backend/.env.example` to `backend/.env` and fill in your server-side credentials:
-- `SUPABASE_URL`, `SUPABASE_KEY`
-- `GROQ_API_KEY`, `GROQ_MODEL`
-- `HF_TOKEN` (optional)
+### 1. Clone the Repository
 
-Copy or create `frontend/.env`:
-- `VITE_API_BASE_URL=http://localhost:8000`
+```bash
+git clone https://github.com/CaptainShyamal/ResolveAI.git
+cd ResolveAI
+```
 
-Never expose `GROQ_API_KEY`, `SUPABASE_KEY` (service/secret key), or database passwords in `VITE_*` variables.
+### 2. Configure the Backend
 
-## 8. Supabase Setup
-1. Open your Supabase project → **SQL Editor** → **New query**.
-2. Paste the entire contents of `scripts/migrations/01_initial_schema.sql` and run it.
-3. Verify all tables (`profiles`, `tickets`, `knowledge_documents`, `document_chunks`, `agent_runs`, `approvals`, `audit_logs`) and `match_document_chunks` RPC function are created.
-4. Seed demo tickets from the Kaggle dataset:
-   ```bash
-   python scripts/seed_database.py
-   ```
-
-## 9. Backend Startup
 ```bash
 cd backend
+python -m venv venv
+```
+
+Activate the environment:
+
+**Windows**
+```bash
+venv\Scripts\activate
+```
+
+**macOS / Linux**
+```bash
+source venv/bin/activate
+```
+
+Install dependencies:
+
+```bash
 pip install -r requirements.txt
+```
+
+Create `backend/.env` using `.env.example` and configure:
+
+```env
+SUPABASE_URL=your_supabase_url
+SUPABASE_KEY=your_backend_supabase_key
+GROQ_API_KEY=your_groq_api_key
+GROQ_MODEL=your_available_groq_model
+```
+
+Use the variable names expected by the backend configuration. Keep all secret credentials server-side.
+
+Start the API:
+
+```bash
 uvicorn app.main:app --reload --port 8000
 ```
-API docs are available at `http://localhost:8000/docs`.
 
-## 10. Frontend Startup
+API documentation:
+
+`http://localhost:8000/docs`
+
+### 3. Configure the Frontend
+
+Open another terminal:
+
 ```bash
 cd frontend
 npm install
+```
+
+Create `frontend/.env`:
+
+```env
+VITE_API_BASE_URL=http://localhost:8000
+```
+
+Start the development server:
+
+```bash
 npm run dev
 ```
-The dashboard runs at `http://localhost:5173`.
 
-## 11. ML Training
-To preprocess the Kaggle dataset and train/evaluate the category classifier:
+Open:
+
+`http://localhost:5173`
+
+### 4. Database Setup
+
+1. Open your Supabase project.
+2. Navigate to SQL Editor.
+3. Execute `scripts/migrations/01_initial_schema.sql`.
+4. Verify the required tables and `match_document_chunks` function.
+5. Configure backend environment variables.
+
+### 5. Train the Ticket Classifier
+
+From the project root:
+
 ```bash
 python backend/app/ml/dataset_adapter.py
 python backend/app/ml/train.py
 ```
-Artifacts are saved to `models/ticket_classifier.joblib`, `models/evaluation_report.json`, and `docs/MODEL_CARD.md`.
 
-## 12. Running Tests
-Backend tests:
+The training pipeline generates the model artifacts and evaluation report.
+
+### 6. Run Tests
+
+Backend:
+
 ```bash
 pytest backend/tests/test_api.py -v
 ```
-Frontend typecheck and production build:
+
+Frontend:
+
 ```bash
 cd frontend
 npm run build
 ```
 
-## 13. Deployment
-- **Frontend (Vercel)**: Import `frontend/`, set `VITE_API_BASE_URL` to your Render backend URL, build command `npm run build`, output `dist`. `frontend/vercel.json` handles SPA routing.
-- **Backend (Render)**: Deploy using `render.yaml` (`rootDir: backend`, `uvicorn app.main:app --host 0.0.0.0 --port $PORT`). Configure environment variables in Render dashboard and set `FRONTEND_ORIGIN` to your Vercel URL.
+---
 
-## 14. Known Limitations
-- **Synthetic Training Data**: The Kaggle customer support dataset uses templated descriptions, which limits real-world category classification accuracy (~36.8% on held-out test set).
-- **Rules-Based Priority**: Priority recommendations use a deterministic keyword & sentiment rules engine rather than a trained ML classifier.
-- **Sentiment Scope**: DistilBERT SST-2 classifies English positive/negative tone only, not granular customer emotions.
-- **Demo Mode Auth**: Authentication uses a single-operator demo profile for MVP evaluation; multi-tenant Supabase Auth JWT enforcement should be enabled before production rollout.
-- **Mock External Tools**: Agent actions never issue real refunds or send real external emails.
+## 🔐 Security & Responsible AI
+
+ResolveAI incorporates several safeguards:
+
+- Server-side storage of API credentials.
+- Document upload validation and file-size limits.
+- Grounded RAG responses with source references.
+- Explicit insufficient-information handling.
+- Human approval before allowlisted internal updates.
+- Approval/rejection audit logging.
+- Mock external integrations to prevent unintended financial or communication actions.
+
+**Current MVP limitations:** Authentication uses a single-operator demo profile. Production deployment requires complete multi-user authentication, JWT enforcement, and appropriate role-based access controls.
+
+---
+
+## ⚠️ Current Limitations
+
+- The ticket dataset contains templated descriptions and limits classifier generalization.
+- Priority recommendations are based on deterministic rules.
+- DistilBERT SST-2 is limited to English positive/negative sentiment classification.
+- External payment/order integrations are simulated.
+- The current authentication setup is intended for demonstration, not production multi-tenant use.
+
+---
+
+## 🛣️ Future Enhancements
+
+- Multi-user authentication and granular RBAC.
+- Integration with real CRM and helpdesk platforms.
+- Production payment and order-system connectors with strict authorization.
+- Improved classification using larger, more representative datasets.
+- Multilingual sentiment analysis.
+- Advanced agent evaluation and monitoring.
+- Automated deployment and observability.
+
+---
+
+## 👨‍💻 Author
+
+**Shyamal Jana**
+
+B.Tech Computer Science & Engineering | VIT-AP University
+
+- GitHub: [@CaptainShyamal](https://github.com/CaptainShyamal)
+- Project Repository: [ResolveAI](https://github.com/CaptainShyamal/ResolveAI)
+
+---
+
+<p align="center">
+  <strong>ResolveAI — Making Customer Support Smarter, Faster, and More Accountable.</strong>
+</p>
