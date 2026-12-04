@@ -1,16 +1,20 @@
 import { useEffect, useState } from "react";
+import { useNavigate } from "react-router-dom";
 import {
   CheckCircle, AlertCircle, Shield, Server,
-  Database, Cpu, RefreshCw, User,
+  Database, Cpu, RefreshCw, User, LogOut,
 } from "lucide-react";
 import { getHealth, extractApiError } from "../lib/api";
+import { clearSession, getSession, saveSession, type OperatorRole } from "../lib/auth";
 
 export default function Settings() {
+  const navigate = useNavigate();
+  const session = getSession();
   const [health, setHealth] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [profileName, setProfileName] = useState("Demo Admin");
-  const [profileRole, setProfileRole] = useState("admin");
+  const [profileName, setProfileName] = useState(session?.name || "Demo Admin");
+  const [profileRole, setProfileRole] = useState<OperatorRole>(session?.role || "admin");
   const [savedMsg, setSavedMsg] = useState("");
 
   const fetchHealth = () => {
@@ -28,8 +32,19 @@ export default function Settings() {
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
-    setSavedMsg("Workspace display preferences updated locally.");
+    saveSession({
+      name: profileName.trim() || "Demo Admin",
+      email: session?.email || "admin@resolveai.demo",
+      role: profileRole,
+      signedInAt: session?.signedInAt || new Date().toISOString(),
+    });
+    setSavedMsg("Workspace operator preferences saved.");
     setTimeout(() => setSavedMsg(""), 3000);
+  };
+
+  const handleSignOut = () => {
+    clearSession();
+    navigate("/login", { replace: true });
   };
 
   return (
@@ -63,7 +78,7 @@ export default function Settings() {
               <label className="block text-[12px] font-medium text-[#475569] mb-1">Active Role</label>
               <select
                 value={profileRole}
-                onChange={(e) => setProfileRole(e.target.value)}
+                onChange={(e) => setProfileRole(e.target.value as OperatorRole)}
                 className="w-full h-9 px-3 rounded-md border border-[#e2e8f0] text-[13px] focus:outline-none"
               >
                 <option value="admin">Admin (Full Access)</option>
@@ -71,9 +86,18 @@ export default function Settings() {
                 <option value="analyst">Analyst (Read-Only)</option>
               </select>
             </div>
-            <div className="sm:col-span-2 flex items-center justify-between pt-2">
+            <div className="sm:col-span-2 flex flex-wrap items-center justify-between gap-3 pt-2">
               <span className="text-[12px] text-green-600">{savedMsg}</span>
-              <button type="submit" className="btn-primary">Save Preferences</button>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleSignOut}
+                  className="btn-secondary text-red-600 hover:bg-red-50 flex items-center gap-1.5"
+                >
+                  <LogOut size={14} /> Sign out
+                </button>
+                <button type="submit" className="btn-primary">Save Preferences</button>
+              </div>
             </div>
           </form>
         </div>

@@ -2,9 +2,10 @@ import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   LayoutDashboard, Inbox, Brain, BookOpen, Bot,
   BarChart3, Settings, Search, Bell, ChevronRight,
-  Calendar, Menu, X,
+  Calendar, Menu, X, LogOut,
 } from "lucide-react";
 import { useState } from "react";
+import { clearSession, getInitials, getSession } from "../lib/auth";
 
 const MAIN_NAV = [
   { to: "/overview", icon: LayoutDashboard, label: "Overview" },
@@ -38,9 +39,20 @@ export default function Layout() {
   const [globalSearch, setGlobalSearch] = useState("");
   const [dateRange, setDateRange] = useState("all");
   const [showNotifs, setShowNotifs] = useState(false);
+  const [showUserMenu, setShowUserMenu] = useState(false);
 
   const location = useLocation();
   const navigate = useNavigate();
+
+  const session = getSession();
+  const operatorName = session?.name || "Demo Admin";
+  const operatorEmail = session?.email || "admin@resolveai.demo";
+  const operatorInitials = getInitials(operatorName);
+
+  const handleSignOut = () => {
+    clearSession();
+    navigate("/login", { replace: true });
+  };
 
   const baseRoute = "/" + (location.pathname.split("/")[1] || "overview");
   const pageTitle = ROUTE_TITLES[baseRoute] || "Ticket Detail";
@@ -90,7 +102,11 @@ export default function Layout() {
       >
         {/* Brand Header */}
         <div className="h-14 flex items-center justify-between px-4 border-b border-[#e2e8f0]">
-          <div className="flex items-center gap-2.5">
+          <div
+            onClick={() => navigate("/")}
+            className="flex items-center gap-2.5 cursor-pointer"
+            title="View Landing Page"
+          >
             <div className="w-7 h-7 rounded-md bg-[#0f172a] flex items-center justify-center flex-shrink-0">
               <span className="text-white font-bold text-xs tracking-tight">R</span>
             </div>
@@ -166,25 +182,37 @@ export default function Layout() {
 
         {/* User Footer */}
         <div className="border-t border-[#e2e8f0] p-3">
-          <div
-            onClick={() => navigate("/settings")}
-            className="flex items-center gap-2.5 cursor-pointer hover:bg-[#f1f5f9] p-1.5 rounded-md transition-colors"
-          >
-            <div className="relative flex-shrink-0">
-              <div className="w-8 h-8 rounded-full bg-[#2563eb] flex items-center justify-center">
-                <span className="text-white text-xs font-semibold">DA</span>
+          <div className="flex items-center gap-2">
+            <div
+              onClick={() => navigate("/settings")}
+              className="flex items-center gap-2.5 cursor-pointer hover:bg-[#f1f5f9] p-1.5 rounded-md transition-colors flex-1 min-w-0"
+            >
+              <div className="relative flex-shrink-0">
+                <div className="w-8 h-8 rounded-full bg-[#2563eb] flex items-center justify-center">
+                  <span className="text-white text-xs font-semibold">{operatorInitials}</span>
+                </div>
+                <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#16a34a] border-2 border-[#f8fafc]" />
               </div>
-              <span className="absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full bg-[#16a34a] border-2 border-[#f8fafc]" />
+              {sidebarOpen && (
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13px] font-medium text-[#0f172a] truncate">
+                    {operatorName}
+                  </div>
+                  <div className="text-[11px] text-[#64748b] truncate">
+                    {operatorEmail}
+                  </div>
+                </div>
+              )}
             </div>
             {sidebarOpen && (
-              <div className="min-w-0 flex-1">
-                <div className="text-[13px] font-medium text-[#0f172a] truncate">
-                  Demo Admin
-                </div>
-                <div className="text-[11px] text-[#64748b] truncate">
-                  admin@resolveai.demo
-                </div>
-              </div>
+              <button
+                onClick={handleSignOut}
+                className="text-[#64748b] hover:text-red-600 p-1.5 rounded-md hover:bg-[#f1f5f9]"
+                title="Sign out"
+                aria-label="Sign out"
+              >
+                <LogOut size={15} />
+              </button>
             )}
           </div>
         </div>
@@ -261,14 +289,40 @@ export default function Layout() {
               )}
             </div>
 
-            {/* User Avatar */}
-            <button
-              onClick={() => navigate("/settings")}
-              className="w-8 h-8 rounded-full bg-[#0f172a] flex items-center justify-center text-white text-xs font-semibold hover:opacity-90"
-              title="Settings & Profile"
-            >
-              DA
-            </button>
+            {/* User Avatar Menu */}
+            <div className="relative">
+              <button
+                onClick={() => setShowUserMenu(!showUserMenu)}
+                className="w-8 h-8 rounded-full bg-[#0f172a] flex items-center justify-center text-white text-xs font-semibold hover:opacity-90"
+                title="Operator menu"
+                aria-label="Operator menu"
+              >
+                {operatorInitials}
+              </button>
+              {showUserMenu && (
+                <div className="absolute right-0 mt-2 w-56 bg-white border border-[#e2e8f0] rounded-lg shadow-lg p-2 z-50">
+                  <div className="px-2.5 py-2 border-b border-[#f1f5f9] mb-1">
+                    <div className="text-[12.5px] font-semibold text-[#0f172a] truncate">{operatorName}</div>
+                    <div className="text-[11px] text-[#64748b] truncate">{operatorEmail}</div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      setShowUserMenu(false);
+                      navigate("/settings");
+                    }}
+                    className="w-full text-left px-2.5 py-1.5 rounded text-[12.5px] text-[#334155] hover:bg-[#f8fafc] flex items-center gap-2"
+                  >
+                    <Settings size={14} /> Workspace Settings
+                  </button>
+                  <button
+                    onClick={handleSignOut}
+                    className="w-full text-left px-2.5 py-1.5 rounded text-[12.5px] text-red-600 hover:bg-red-50 flex items-center gap-2"
+                  >
+                    <LogOut size={14} /> Sign out
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
         </header>
 

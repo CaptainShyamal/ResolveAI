@@ -4,7 +4,7 @@ const API_BASE = import.meta.env.VITE_API_BASE_URL || "http://localhost:8000";
 
 const api = axios.create({
   baseURL: API_BASE,
-  timeout: 30000,
+  timeout: 65000,
   headers: { "Content-Type": "application/json" },
 });
 
@@ -15,7 +15,7 @@ export function extractApiError(err: any, fallback = "Request failed"): string {
     return `HTTP ${status}: ${detail}`;
   }
   if (err?.request) {
-    return `Cannot reach backend API at ${API_BASE}. Ensure FastAPI is running on port 8000.`;
+    return `Cannot reach backend API at ${API_BASE}. If hosted on Render Free tier, the backend may be waking up (~50s); please retry.`;
   }
   return err?.message || fallback;
 }
